@@ -1,975 +1,124 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>PathFinder — Career Discovery for Bharat</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Cabinet+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-
-:root{
-  --bg:#060910;
-  --surface:#0d1420;
-  --surface-2:#111827;
-  --gold:#7eb8a4;
-  --gold-light:#a3d4c4;
-  --gold-dim:rgba(126,184,164,0.10);
-  --gold-border:rgba(126,184,164,0.18);
-  --text:#e8edf2;
-  --text-muted:#7a8a96;
-  --text-dim:#3a4a52;
-  --green:#2ecc71;
-  --green-dim:rgba(46,204,113,0.1);
-  --border:rgba(255,255,255,0.05);
-  --radius:18px;
-  --radius-sm:10px;
-}
-
-html{scroll-behavior:smooth}
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:'Cabinet Grotesk',sans-serif;
-  min-height:100vh;
-  overflow-x:hidden;
-  cursor:default;
-}
-
-/* ── NOISE OVERLAY ── */
-body::before{
-  content:'';
-  position:fixed;inset:0;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-  pointer-events:none;z-index:1000;opacity:.6;
-}
-
-/* ── BACKGROUND GLOWS ── */
-.bg-glow{
-  position:fixed;pointer-events:none;border-radius:50%;filter:blur(120px);
-}
-.bg-glow-1{
-  width:700px;height:700px;
-  background:radial-gradient(circle,rgba(126,184,164,0.05) 0%,transparent 70%);
-  top:-200px;left:-200px;
-}
-.bg-glow-2{
-  width:600px;height:600px;
-  background:radial-gradient(circle,rgba(46,204,113,0.04) 0%,transparent 70%);
-  bottom:-150px;right:-150px;
-}
-.bg-glow-3{
-  width:400px;height:400px;
-  background:radial-gradient(circle,rgba(126,184,164,0.03) 0%,transparent 70%);
-  top:50%;left:50%;transform:translate(-50%,-50%);
-}
-
-/* ── SCROLLBAR ── */
-::-webkit-scrollbar{width:4px}
-::-webkit-scrollbar-track{background:var(--bg)}
-::-webkit-scrollbar-thumb{background:#2a2015;border-radius:99px}
-
-/* ── NAV ── */
-nav{
-  position:fixed;top:0;left:0;right:0;z-index:100;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:20px 40px;
-  background:linear-gradient(to bottom,rgba(6,9,16,0.9),transparent);
-  backdrop-filter:blur(2px);
-}
-.nav-logo{display:flex;align-items:center;gap:10px}
-.nav-mark{
-  width:32px;height:32px;
-  background:linear-gradient(135deg,#a3d4c4,#4a9080);
-  border-radius:8px;
-  display:flex;align-items:center;justify-content:center;
-  font-family:'Playfair Display',serif;font-weight:900;font-size:16px;
-  color:#060910;letter-spacing:-0.5px;
-}
-.nav-name{
-  font-family:'Playfair Display',serif;font-weight:700;
-  font-size:18px;color:var(--text);letter-spacing:-0.3px;
-}
-.nav-badge{
-  font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:var(--gold);border:1px solid var(--gold-border);
-  background:var(--gold-dim);
-  padding:4px 12px;border-radius:99px;letter-spacing:0.5px;
-}
-
-/* ── LANDING ── */
-#landing{
-  position:relative;z-index:10;
-  min-height:100vh;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:120px 24px 80px;
-}
-
-.hero-eyebrow{
-  display:inline-flex;align-items:center;gap:8px;
-  border:1px solid var(--gold-border);
-  background:var(--gold-dim);
-  padding:8px 20px;border-radius:99px;
-  font-family:'JetBrains Mono',monospace;font-size:11px;
-  color:var(--gold);letter-spacing:1px;text-transform:uppercase;
-  margin-bottom:40px;
-  animation:fadeUp 0.8s ease both;
-}
-.hero-eyebrow::before{content:'◆';font-size:8px}
-
-.hero-h1{
-  font-family:'Playfair Display',serif;
-  font-size:clamp(48px,8vw,96px);
-  font-weight:900;line-height:1.0;
-  color:var(--text);
-  letter-spacing:-2px;
-  margin-bottom:20px;
-  animation:fadeUp 0.9s 0.1s ease both;
-}
-.hero-h1 em{
-  font-style:italic;
-  background:linear-gradient(135deg,#a3d4c4 0%,#7eb8a4 50%,#4a9080 100%);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-}
-
-.hero-sub{
-  font-size:17px;color:var(--text-muted);
-  max-width:560px;line-height:1.7;
-  margin-bottom:56px;
-  animation:fadeUp 0.9s 0.2s ease both;
-}
-
-.hero-cta-wrap{
-  display:flex;flex-direction:column;align-items:center;gap:16px;
-  animation:fadeUp 0.9s 0.3s ease both;
-}
-.btn-primary{
-  display:inline-flex;align-items:center;gap:10px;
-  padding:18px 40px;border-radius:14px;
-  background:linear-gradient(135deg,#a3d4c4,#7eb8a4,#4a9080);
-  color:#060910;font-family:'Cabinet Grotesk',sans-serif;
-  font-size:15px;font-weight:800;letter-spacing:0.2px;
-  border:none;cursor:pointer;
-  box-shadow:0 0 40px rgba(126,184,164,0.22),0 4px 20px rgba(0,0,0,0.4);
-  transition:all 0.25s ease;
-  position:relative;overflow:hidden;
-}
-.btn-primary::after{
-  content:'';position:absolute;inset:0;
-  background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);
-  opacity:0;transition:opacity 0.2s;
-}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 60px rgba(126,184,164,0.28),0 8px 30px rgba(0,0,0,0.5)}
-.btn-primary:hover::after{opacity:1}
-.btn-primary:active{transform:translateY(0)}
-
-.hero-note{font-size:12px;color:var(--text-dim);letter-spacing:0.3px}
-
-/* hero stats */
-.hero-stats{
-  display:flex;gap:48px;justify-content:center;
-  margin-top:80px;padding-top:48px;
-  border-top:1px solid var(--border);
-  animation:fadeUp 0.9s 0.45s ease both;
-}
-.hero-stat-val{
-  font-family:'Playfair Display',serif;font-size:32px;font-weight:900;
-  color:var(--gold);line-height:1;
-}
-.hero-stat-label{font-size:12px;color:var(--text-muted);margin-top:4px;letter-spacing:0.3px}
-
-/* ── WIZARD ── */
-#wizard{
-  display:none;position:relative;z-index:10;
-  min-height:100vh;
-  align-items:center;justify-content:center;
-  padding:80px 24px 40px;
-}
-#wizard.active{display:flex}
-
-.wizard-shell{width:100%;max-width:680px}
-
-.wiz-header{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:28px;
-}
-.wiz-step-pill{
-  font-family:'JetBrains Mono',monospace;font-size:11px;
-  color:var(--gold);background:var(--gold-dim);
-  border:1px solid var(--gold-border);
-  padding:5px 14px;border-radius:99px;letter-spacing:0.5px;
-}
-.wiz-exit{
-  background:none;border:1px solid var(--border);
-  color:var(--text-muted);font-size:11px;
-  padding:5px 14px;border-radius:99px;cursor:pointer;
-  transition:all 0.2s;font-family:'Cabinet Grotesk',sans-serif;
-}
-.wiz-exit:hover{color:var(--text);border-color:rgba(255,255,255,0.15)}
-
-/* progress */
-.progress-track{
-  height:2px;background:rgba(255,255,255,0.04);
-  border-radius:99px;margin-bottom:10px;overflow:hidden;
-  position:relative;
-}
-.progress-fill{
-  height:100%;background:linear-gradient(to right,var(--gold),var(--gold-light));
-  border-radius:99px;transition:width 0.5s cubic-bezier(0.4,0,0.2,1);
-}
-.progress-dots{
-  display:flex;gap:8px;margin-bottom:40px;
-}
-.progress-dot{
-  flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,0.06);
-  transition:background 0.4s;
-}
-.progress-dot.done{background:var(--gold)}
-.progress-dot.active{background:linear-gradient(to right,var(--gold),var(--gold-light))}
-
-/* question card */
-.q-card{
-  background:linear-gradient(135deg,rgba(15,20,35,0.8),rgba(13,20,30,0.9));
-  border:1px solid var(--gold-border);
-  border-radius:24px;padding:48px;
-  box-shadow:0 0 60px rgba(126,184,164,0.04),0 24px 60px rgba(0,0,0,0.5);
-  animation:cardIn 0.4s cubic-bezier(0.4,0,0.2,1) both;
-}
-@keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-
-.q-depth-tag{
-  display:inline-flex;align-items:center;gap:6px;
-  font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:var(--text-dim);letter-spacing:0.5px;text-transform:uppercase;
-  margin-bottom:20px;
-}
-.depth-bar{
-  display:flex;gap:3px;
-}
-.depth-pip{
-  width:12px;height:3px;border-radius:2px;
-  background:rgba(255,255,255,0.08);
-}
-.depth-pip.lit{background:var(--gold)}
-
-.q-title{
-  font-family:'Playfair Display',serif;
-  font-size:clamp(20px,3vw,26px);
-  font-weight:700;color:var(--text);
-  line-height:1.3;margin-bottom:36px;
-  letter-spacing:-0.3px;
-}
-
-/* options */
-.options-grid{display:flex;flex-direction:column;gap:10px}
-.opt-btn{
-  display:flex;align-items:center;gap:16px;
-  width:100%;text-align:left;
-  padding:16px 20px;border-radius:14px;
-  border:1px solid rgba(255,255,255,0.06);
-  background:rgba(255,255,255,0.02);
-  color:var(--text);font-size:14px;line-height:1.4;
-  cursor:pointer;transition:all 0.2s ease;
-  font-family:'Cabinet Grotesk',sans-serif;font-weight:500;
-}
-.opt-btn:hover{
-  border-color:rgba(126,184,164,0.22);
-  background:rgba(126,184,164,0.03);
-  transform:translateX(4px);
-}
-.opt-radio{
-  width:20px;height:20px;min-width:20px;border-radius:50%;
-  border:1.5px solid rgba(255,255,255,0.15);
-  display:flex;align-items:center;justify-content:center;
-  transition:all 0.2s;
-}
-.opt-radio-inner{
-  width:8px;height:8px;border-radius:50%;
-  background:var(--gold);transform:scale(0);
-  transition:transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
-}
-.opt-btn.selected{
-  border-color:var(--gold-border);
-  background:var(--gold-dim);
-  transform:translateX(4px);
-}
-.opt-btn.selected .opt-radio{border-color:var(--gold)}
-.opt-btn.selected .opt-radio-inner{transform:scale(1)}
-
-/* nav buttons */
-.wiz-nav{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-top:24px;
-}
-.btn-ghost{
-  background:none;border:1px solid var(--border);
-  color:var(--text-muted);font-size:13px;font-weight:600;
-  padding:12px 24px;border-radius:12px;cursor:pointer;
-  transition:all 0.2s;font-family:'Cabinet Grotesk',sans-serif;
-}
-.btn-ghost:hover{border-color:rgba(255,255,255,0.15);color:var(--text)}
-.btn-ghost:disabled{opacity:0;pointer-events:none}
-.btn-next{
-  background:linear-gradient(135deg,var(--gold-light),var(--gold));
-  color:#060910;font-size:13px;font-weight:800;
-  padding:12px 28px;border-radius:12px;border:none;cursor:pointer;
-  transition:all 0.25s;font-family:'Cabinet Grotesk',sans-serif;
-  box-shadow:0 4px 20px rgba(126,184,164,0.15);
-}
-.btn-next:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 30px rgba(126,184,164,0.22)}
-.btn-next:disabled{
-  background:rgba(255,255,255,0.06);color:var(--text-dim);
-  box-shadow:none;cursor:not-allowed;
-}
-
-/* ── RESULTS ── */
-#results{
-  display:none;position:relative;z-index:10;
-  max-width:1200px;margin:0 auto;
-  padding:100px 32px 60px;
-}
-#results.active{display:block}
-
-.results-header{
-  display:flex;align-items:flex-end;justify-content:space-between;
-  border-bottom:1px solid var(--border);padding-bottom:28px;margin-bottom:48px;
-  flex-wrap:wrap;gap:16px;
-}
-.results-title{
-  font-family:'Playfair Display',serif;
-  font-size:clamp(28px,4vw,42px);font-weight:900;
-  color:var(--text);letter-spacing:-1px;
-}
-.results-title span{
-  background:linear-gradient(135deg,var(--gold-light),var(--gold));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-}
-.results-subtitle{font-size:14px;color:var(--text-muted);margin-top:4px}
-
-.results-grid{
-  display:grid;grid-template-columns:1fr 2fr;gap:24px;
-  align-items:start;
-}
-
-/* rankings */
-.rankings-label{
-  font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;
-  margin-bottom:12px;
-}
-.rank-card{
-  padding:16px;border-radius:16px;cursor:pointer;
-  border:1px solid var(--border);
-  background:rgba(255,255,255,0.01);
-  transition:all 0.25s;margin-bottom:8px;
-}
-.rank-card:hover{border-color:rgba(126,184,164,0.15);background:rgba(126,184,164,0.03)}
-.rank-card.active{
-  border-color:var(--gold-border);
-  background:var(--gold-dim);
-  box-shadow:0 0 30px rgba(126,184,164,0.06);
-}
-.rank-top{display:flex;align-items:center;gap:12px}
-.rank-icon{
-  width:40px;height:40px;border-radius:10px;
-  background:rgba(255,255,255,0.04);border:1px solid var(--border);
-  display:flex;align-items:center;justify-content:center;font-size:20px;
-}
-.rank-name{
-  font-size:13px;font-weight:700;color:var(--text);line-height:1.3;
-}
-.rank-bar-wrap{display:flex;align-items:center;gap:8px;margin-top:10px}
-.rank-bar-track{
-  flex:1;height:2px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden;
-}
-.rank-bar-fill{
-  height:100%;background:linear-gradient(to right,var(--gold),var(--gold-light));
-  border-radius:99px;transition:width 0.8s 0.2s cubic-bezier(0.4,0,0.2,1);
-}
-.rank-pct{
-  font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:var(--gold);min-width:32px;text-align:right;
-}
-
-/* detail panel */
-.detail-panel{
-  background:linear-gradient(160deg,rgba(15,20,35,0.7),rgba(10,14,24,0.9));
-  border:1px solid var(--gold-border);
-  border-radius:24px;padding:40px;
-  box-shadow:0 0 80px rgba(126,184,164,0.03),0 32px 80px rgba(0,0,0,0.4);
-}
-
-.detail-head{
-  display:flex;align-items:flex-start;gap:20px;
-  border-bottom:1px solid var(--border);padding-bottom:28px;margin-bottom:28px;
-}
-.detail-icon{
-  width:56px;height:56px;min-width:56px;border-radius:16px;
-  background:var(--gold-dim);border:1px solid var(--gold-border);
-  display:flex;align-items:center;justify-content:center;font-size:26px;
-}
-.detail-title{
-  font-family:'Playfair Display',serif;
-  font-size:clamp(20px,3vw,26px);font-weight:900;
-  color:var(--text);letter-spacing:-0.5px;line-height:1.2;
-}
-.detail-desc{font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.6}
-
-.detail-meta{
-  display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px;
-}
-.meta-block-label{
-  font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;
-}
-.skill-chips{display:flex;flex-wrap:wrap;gap:6px}
-.skill-chip{
-  padding:4px 12px;border-radius:6px;
-  background:rgba(255,255,255,0.04);border:1px solid var(--border);
-  font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:var(--text-muted);letter-spacing:0.3px;
-}
-.meta-val{font-size:13px;color:var(--text);line-height:1.6}
-.meta-val strong{color:var(--gold-light)}
-
-.detail-bottom{
-  display:grid;grid-template-columns:3fr 2fr;gap:24px;
-  border-top:1px solid var(--border);padding-top:28px;
-}
-.section-label{
-  font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;
-  margin-bottom:16px;
-}
-
-/* roadmap */
-.roadmap-item{
-  position:relative;padding-left:24px;
-  border-left:1px solid rgba(126,184,164,0.15);
-  padding-bottom:20px;
-}
-.roadmap-item:last-child{padding-bottom:0}
-.roadmap-dot{
-  position:absolute;left:-5px;top:4px;
-  width:9px;height:9px;border-radius:50%;
-  background:var(--gold);
-  box-shadow:0 0 12px rgba(126,184,164,0.28);
-}
-.roadmap-phase{
-  font-size:10px;font-weight:700;color:var(--gold);
-  text-transform:uppercase;letter-spacing:0.8px;font-family:'JetBrains Mono',monospace;
-  margin-bottom:4px;
-}
-.roadmap-focus{font-size:13px;color:var(--text-muted);line-height:1.5}
-
-/* resources */
-.resource-link{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:12px 16px;border-radius:12px;
-  background:rgba(255,255,255,0.02);border:1px solid var(--border);
-  text-decoration:none;transition:all 0.2s;margin-bottom:8px;
-}
-.resource-link:hover{
-  border-color:rgba(126,184,164,0.22);
-  background:var(--gold-dim);transform:translateX(4px);
-}
-.resource-name{font-size:13px;color:var(--text);font-weight:600}
-.resource-arrow{font-size:11px;color:var(--text-dim)}
-
-/* retake */
-.btn-retake{
-  background:none;border:1px solid var(--border);
-  color:var(--text-muted);font-size:12px;font-weight:600;
-  padding:10px 20px;border-radius:10px;cursor:pointer;
-  transition:all 0.2s;font-family:'Cabinet Grotesk',sans-serif;
-}
-.btn-retake:hover{border-color:var(--gold-border);color:var(--gold)}
-
-/* ── ANIMATIONS ── */
-@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-
-/* ── RESPONSIVE ── */
-@media(max-width:768px){
-  nav{padding:16px 20px}
-  .hero-stats{gap:28px}
-  .hero-stat-val{font-size:24px}
-  .results-grid{grid-template-columns:1fr}
-  .detail-meta{grid-template-columns:1fr}
-  .detail-bottom{grid-template-columns:1fr}
-  .q-card{padding:28px 24px}
-  .detail-panel{padding:24px}
-}
-
-/* ── DECORATIVE LINES ── */
-.deco-line{
-  position:absolute;width:1px;background:linear-gradient(to bottom,transparent,var(--gold-border),transparent);
-  pointer-events:none;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PathFinder — Career Discovery</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Cabinet+Grotesk:wght@400;500;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="bg-glow bg-glow-1" aria-hidden="true"></div>
-<div class="bg-glow bg-glow-2" aria-hidden="true"></div>
-<div class="bg-glow bg-glow-3" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-3" aria-hidden="true"></div>
 
-<!-- NAV -->
-<nav>
-  <div class="nav-logo">
-    <div class="nav-mark">P</div>
-    <span class="nav-name">PathFinder</span>
-  </div>
-  <div class="nav-badge">BHARAT CAREER ENGINE</div>
-</nav>
-
-<!-- ══════════ LANDING ══════════ -->
-<section id="landing">
-  <div class="hero-eyebrow">Multi-Stream Assessment · Free & Open Access</div>
-
-  <h1 class="hero-h1">
-    Find the career<br/>
-    <em>written for you.</em>
-  </h1>
-
-  <p class="hero-sub">
-    Five thoughtful questions. Built for Tier 2 & 3 city students across every stream — Tech, Government, Healthcare, Finance & Design.
-  </p>
-
-  <div class="hero-cta-wrap">
-    <button class="btn-primary" id="startBtn">
-      Begin Your Assessment
-      <span style="font-size:18px;line-height:1">→</span>
-    </button>
-    <span class="hero-note">No sign-up · No fees · 3 minutes</span>
-  </div>
-
-  <div class="hero-stats">
-    <div>
-      <div class="hero-stat-val">5</div>
-      <div class="hero-stat-label">Career Domains</div>
+  <nav>
+    <div class="nav-logo">
+      <div class="nav-mark">P</div>
+      <span class="nav-name">PathFinder</span>
     </div>
-    <div style="width:1px;background:var(--border)"></div>
-    <div>
-      <div class="hero-stat-val">5</div>
-      <div class="hero-stat-label">Smart Questions</div>
-    </div>
-    <div style="width:1px;background:var(--border)"></div>
-    <div>
-      <div class="hero-stat-val">∞</div>
-      <div class="hero-stat-label">Possibilities</div>
-    </div>
-  </div>
-</section>
+    <div class="nav-badge">BHARAT CAREER ENGINE</div>
+  </nav>
 
-<!-- ══════════ WIZARD ══════════ -->
-<section id="wizard">
-  <div class="wizard-shell">
-
-    <div class="wiz-header">
-      <div class="wiz-step-pill" id="stepPill">QUESTION 1 OF 5</div>
-      <button class="wiz-exit" id="exitBtn">✕ Exit</button>
+  <section id="landing">
+    <div class="hero-eyebrow">Multi-Stream Assessment · Free Access</div>
+    
+    <h1 class="hero-h1">
+      Find the career<br>
+      <em>written for you.</em>
+    </h1>
+    
+    <p class="hero-sub">
+      Five thoughtful questions. Built for Tier 2 & 3 city students across Tech, Government, Healthcare, Finance & Design.
+    </p>
+    
+    <div class="hero-cta-wrap">
+      <button class="btn-primary" id="startBtn">
+        Begin Assessment <span>→</span>
+      </button>
+      <span class="hero-note">No sign-up · Free · 3 mins</span>
     </div>
-
-    <div class="progress-dots" id="progressDots">
-      <div class="progress-dot active"></div>
-      <div class="progress-dot"></div>
-      <div class="progress-dot"></div>
-      <div class="progress-dot"></div>
-      <div class="progress-dot"></div>
+    
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-val">5</div>
+        <div class="hero-stat-label">Domains</div>
+      </div>
+      <div style="width:1px; background:var(--border)"></div>
+      <div>
+        <div class="hero-stat-val">5</div>
+        <div class="hero-stat-label">Questions</div>
+      </div>
+      <div style="width:1px; background:var(--border)"></div>
+      <div>
+        <div class="hero-stat-val">∞</div>
+        <div class="hero-stat-label">Possibilities</div>
+      </div>
     </div>
+  </section>
 
-    <div class="q-card" id="questionCard">
-      <div class="q-depth-tag">
-        <div class="depth-bar" id="depthBar">
-          <div class="depth-pip"></div>
-          <div class="depth-pip"></div>
-          <div class="depth-pip"></div>
-          <div class="depth-pip"></div>
-          <div class="depth-pip"></div>
+  <section id="wizard">
+    <div class="wizard-shell">
+      
+      <div class="wiz-header">
+        <div class="wiz-step-pill" id="stepPill">QUESTION 1 OF 5</div>
+        <button class="wiz-exit" id="exitBtn">✕ Exit</button>
+      </div>
+      
+      <div class="progress-dots" id="progressDots">
+        <div class="progress-dot active"></div>
+        <div class="progress-dot"></div>
+        <div class="progress-dot"></div>
+        <div class="progress-dot"></div>
+        <div class="progress-dot"></div>
+      </div>
+      
+      <div class="q-card" id="questionCard">
+        <div class="q-depth-tag">
+          <div class="depth-bar" id="depthBar">
+            <div class="depth-pip"></div>
+            <div class="depth-pip"></div>
+            <div class="depth-pip"></div>
+            <div class="depth-pip"></div>
+            <div class="depth-pip"></div>
+          </div>
+          <span id="depthLabel">Warm-up</span>
         </div>
-        <span id="depthLabel">Warm-up</span>
+        <h3 class="q-title" id="questionTitle"></h3>
+        <div class="options-grid" id="optionsGroup"></div>
       </div>
-      <h3 class="q-title" id="questionTitle"></h3>
-      <div class="options-grid" id="optionsGroup"></div>
-    </div>
-
-    <div class="wiz-nav">
-      <button class="btn-ghost" id="prevBtn" disabled>← Back</button>
-      <button class="btn-next" id="nextBtn" disabled>Next →</button>
-    </div>
-
-  </div>
-</section>
-
-<!-- ══════════ RESULTS ══════════ -->
-<section id="results">
-  <div class="results-header">
-    <div>
-      <div class="results-title">Your Career <span>Matches</span></div>
-      <div class="results-subtitle">Based on your responses · Click any match to explore</div>
-    </div>
-    <button class="btn-retake" id="retakeBtn">↺ Retake Assessment</button>
-  </div>
-
-  <div class="results-grid">
-    <div>
-      <div class="rankings-label">Match Rankings</div>
-      <div id="rankingsContainer"></div>
-    </div>
-    <div class="detail-panel" id="detailView"></div>
-  </div>
-</section>
-
-<script>
-// ══════════ DATA ══════════
-const PROFILES = [
-  {
-    id:"civilservices",
-    title:"Civil Services & Governance",
-    icon:"🏛️",
-    desc:"Shape public policy, lead district administration, and create systemic change through India's most prestigious career track.",
-    skills:["General Studies","Essay Writing","Analytical Reasoning","Constitutional Law"],
-    salary:"₹56,100+ base · Grade A officer perks, housing & authority",
-    companies:"UPSC IAS/IPS/IFS, UPPSC, BPSC, SDM, DM-level governance",
-    roadmap:[
-      {phase:"Phase 1 · Foundation",focus:"NCERT Class 6–12 across History, Geography, Polity & Economics. Build a strong baseline before anything else."},
-      {phase:"Phase 2 · Core GS Mastery",focus:"Deep-dive into Indian Polity (Laxmikanth), Economy, Environment & Current Affairs via The Hindu editorial tracking."},
-      {phase:"Phase 3 · Answer Writing",focus:"Daily 250-word answer practice. Structured essays. UPSC Previous Year Question analysis for pattern recognition."}
-    ],
-    resources:[
-      {name:"ClearIAS — Structured Free Prep",url:"https://www.clearias.com/"},
-      {name:"Insights on India — Answer Writing Daily",url:"https://www.insightsonindia.com/"}
-    ]
-  },
-  {
-    id:"banking",
-    title:"Banking & Financial Services",
-    icon:"📊",
-    desc:"Drive India's financial engine through data analysis, commercial operations, and regulatory compliance at leading institutions.",
-    skills:["Quantitative Aptitude","Data Interpretation","Reasoning","Financial Awareness"],
-    salary:"₹4.5–8.2 LPA · Officer Scale + PF, medical & housing",
-    companies:"SBI PO/Clerk, IBPS, RBI Grade B, HDFC, ICICI lateral",
-    roadmap:[
-      {phase:"Phase 1 · Speed & Accuracy",focus:"Master calculation shortcuts, percentage tricks, syllogisms, and DI table reading under time pressure."},
-      {phase:"Phase 2 · Banking Awareness",focus:"RBI monetary policy, banking terms, current financial news, and awareness of flagship govt schemes."},
-      {phase:"Phase 3 · Mock Test Grind",focus:"Full-length IBPS/SBI mock series daily. Sectional analysis. Identify weak topics and target them surgically."}
-    ],
-    resources:[
-      {name:"BankersAdda — Free Exam Prep",url:"https://www.bankersadda.com/"},
-      {name:"Oliveboard — Free Mock Tests",url:"https://www.oliveboard.in/"}
-    ]
-  },
-  {
-    id:"healthcare",
-    title:"Healthcare & Allied Sciences",
-    icon:"🩺",
-    desc:"Serve communities through clinical expertise, diagnostic skills, and patient-centred care across India's growing health sector.",
-    skills:["Medical Biochemistry","Patient Ethics","Diagnostics","Anatomy & Physiology"],
-    salary:"₹3.2–7.0 LPA · Government hospital roles offer pension + security",
-    companies:"Apollo, Max Healthcare, AIIMS networks, State Health Depts",
-    roadmap:[
-      {phase:"Phase 1 · Credentials",focus:"Complete B.Sc Nursing / B.Pharma / MLT / Radiology programs as your primary academic foundation."},
-      {phase:"Phase 2 · Clinical Internship",focus:"Hands-on rotations in ICU, OPD, diagnostic labs. Real patient interaction builds irreplaceable competence."},
-      {phase:"Phase 3 · Licensing & Jobs",focus:"Register with State Nursing/Pharmacy Councils. Apply through NHM and hospital recruitment portals."}
-    ],
-    resources:[
-      {name:"Khan Academy — Health & Medicine",url:"https://www.khanacademy.org/science/health-and-medicine"},
-      {name:"NPTEL — Medical Technology Courses",url:"https://nptel.ac.in/"}
-    ]
-  },
-  {
-    id:"webdev",
-    title:"Full-Stack Software Development",
-    icon:"💻",
-    desc:"Build the digital products used by millions — from startup MVPs to enterprise platforms — using modern web technologies.",
-    skills:["JavaScript / React","Node.js","SQL & Databases","System Design"],
-    salary:"₹4.0–10.5 LPA · Remote-friendly, freelance upside unlimited",
-    companies:"TCS, Infosys, Razorpay, local SaaS startups, global remote",
-    roadmap:[
-      {phase:"Phase 1 · Web Foundations",focus:"HTML semantics, responsive CSS, Flexbox/Grid. Build 5 real pages. No shortcuts here — it pays off."},
-      {phase:"Phase 2 · JavaScript Mastery",focus:"Async JS, APIs, DOM manipulation. Then React for component thinking. Build a project at each stage."},
-      {phase:"Phase 3 · Full Stack",focus:"Node.js + Express backend, SQL/MongoDB, deploy to Vercel/Railway. Portfolio of 3 live apps is your resume."}
-    ],
-    resources:[
-      {name:"freeCodeCamp — Full Web Certification",url:"https://www.freecodecamp.org/"},
-      {name:"The Odin Project — Complete Curriculum",url:"https://www.theodinproject.com/"}
-    ]
-  },
-  {
-    id:"design",
-    title:"UI/UX & Digital Design",
-    icon:"✦",
-    desc:"Craft products people love by blending visual intuition with user psychology — one of the fastest-growing creative careers in India.",
-    skills:["Figma","Visual Hierarchy","User Research","Interaction Design"],
-    salary:"₹3.5–8.5 LPA · Agencies, startups, freelance portfolio income",
-    companies:"Design studios, product startups, branding agencies, Toptal",
-    roadmap:[
-      {phase:"Phase 1 · Visual Grammar",focus:"Color theory, typography, grid systems, spacing rules. Study great apps daily — dissect what makes them work."},
-      {phase:"Phase 2 · Figma Proficiency",focus:"Components, auto-layout, prototyping, dev handoff. Recreate existing apps from scratch to build muscle memory."},
-      {phase:"Phase 3 · Portfolio Case Studies",focus:"3 end-to-end UX case studies with research, wireframes, and final UI. This IS your interview when applying."}
-    ],
-    resources:[
-      {name:"UX Planet — Industry Guides",url:"https://uxplanet.org/"},
-      {name:"Figma Official Learning Resources",url:"https://help.figma.com/hc/en-us/categories/360002048993"}
-    ]
-  }
-];
-
-// Progressive questions: light-hearted → introspective → deep
-const QUESTIONS = [
-  {
-    depth:1,
-    depthLabel:"Warm-up 🌱",
-    title:"It's Saturday morning — zero plans, zero obligations. What sounds most like your perfect afternoon?",
-    options:[
-      {text:"🗞️  Reading about current events, politics, or something happening in the world",value:"civilservices"},
-      {text:"📈  Checking market news, solving a puzzle, or playing with numbers",value:"banking"},
-      {text:"🌿  Helping someone feel better — maybe a family member, friend, or neighbour",value:"healthcare"},
-      {text:"🖥️  Tinkering with a new app, building something on my laptop, or watching coding tutorials",value:"webdev"},
-      {text:"🎨  Sketching ideas, rearranging things, or obsessing over how something looks",value:"design"}
-    ]
-  },
-  {
-    depth:2,
-    depthLabel:"Getting warmer ☀️",
-    title:"A friend asks for your help. Which kind of problem makes you feel genuinely useful?",
-    options:[
-      {text:"📜  Understanding a confusing government form, rights, or civic process",value:"civilservices"},
-      {text:"💰  Figuring out their finances, budgeting, or a tricky maths situation",value:"banking"},
-      {text:"💊  Explaining a health concern, symptom, or medical question in plain terms",value:"healthcare"},
-      {text:"🔧  Fixing their phone, laptop, or helping them understand a technical tool",value:"webdev"},
-      {text:"🖼️  Making their presentation, profile, or anything visual actually look good",value:"design"}
-    ]
-  },
-  {
-    depth:3,
-    depthLabel:"Thinking deeper 🔍",
-    title:"You're watching a documentary. Which kind of story genuinely keeps you hooked till the end?",
-    options:[
-      {text:"🏗️  How a bureaucrat changed an entire district's fate against all odds",value:"civilservices"},
-      {text:"📉  How a country's economy collapsed or recovered — the inside story",value:"banking"},
-      {text:"🦠  How scientists or doctors cracked a mysterious epidemic",value:"healthcare"},
-      {text:"⚡  How two people in a garage built a company that changed the internet",value:"webdev"},
-      {text:"🎭  How a designer or filmmaker made something iconic from pure creative vision",value:"design"}
-    ]
-  },
-  {
-    depth:4,
-    depthLabel:"Real talk 🤔",
-    title:"Ten years from now — which version of your working life would make you feel most proud?",
-    options:[
-      {text:"🏛️  I held a position of public trust and made a visible difference in people's lives",value:"civilservices"},
-      {text:"📊  I mastered my craft and built financial stability and professional credibility",value:"banking"},
-      {text:"🏥  I was part of someone's recovery — I literally helped people live better",value:"healthcare"},
-      {text:"🌐  Something I built is live on the internet and real people use it every day",value:"webdev"},
-      {text:"🏆  My work is displayed somewhere — a product, a brand, a visual that people admire",value:"design"}
-    ]
-  },
-  {
-    depth:5,
-    depthLabel:"The deep one 🌊",
-    title:"When the day gets hard and you're questioning everything — what's the reason that keeps you going?",
-    options:[
-      {text:"⚖️  Knowing that my role serves something bigger than myself — the system, the people, the nation",value:"civilservices"},
-      {text:"🔐  Building a stable, secure future — for myself and the people who depend on me",value:"banking"},
-      {text:"❤️  The direct, human impact of what I do — someone's life is better because I showed up",value:"healthcare"},
-      {text:"🧩  The satisfaction of solving a hard problem and watching the solution actually work",value:"webdev"},
-      {text:"✨  Creating beauty and clarity out of chaos — making something that didn't exist before",value:"design"}
-    ]
-  }
-];
-
-// ══════════ STATE ══════════
-let currentIdx = 0;
-let answers = [];
-
-// ══════════ ELEMENTS ══════════
-const landing = document.getElementById('landing');
-const wizard = document.getElementById('wizard');
-const results = document.getElementById('results');
-const startBtn = document.getElementById('startBtn');
-const exitBtn = document.getElementById('exitBtn');
-const retakeBtn = document.getElementById('retakeBtn');
-const prevBtn = document.getElementById('prevBtn');
-const nextBtn = document.getElementById('nextBtn');
-const stepPill = document.getElementById('stepPill');
-const questionCard = document.getElementById('questionCard');
-const questionTitle = document.getElementById('questionTitle');
-const optionsGroup = document.getElementById('optionsGroup');
-const depthBar = document.getElementById('depthBar');
-const depthLabel = document.getElementById('depthLabel');
-const progressDots = document.getElementById('progressDots');
-const rankingsContainer = document.getElementById('rankingsContainer');
-const detailView = document.getElementById('detailView');
-
-// ══════════ FLOW ══════════
-startBtn.addEventListener('click', () => {
-  landing.style.display = 'none';
-  wizard.classList.add('active');
-  loadStep(0);
-});
-
-exitBtn.addEventListener('click', reset);
-retakeBtn.addEventListener('click', reset);
-
-prevBtn.addEventListener('click', () => { if(currentIdx > 0) loadStep(currentIdx - 1) });
-nextBtn.addEventListener('click', () => {
-  if(currentIdx < QUESTIONS.length - 1) loadStep(currentIdx + 1);
-  else showResults();
-});
-
-function reset(){
-  answers = []; currentIdx = 0;
-  results.classList.remove('active');
-  wizard.classList.remove('active');
-  landing.style.display = '';
-}
-
-// ══════════ LOAD STEP ══════════
-function loadStep(idx){
-  currentIdx = idx;
-  const q = QUESTIONS[idx];
-  stepPill.textContent = `QUESTION ${idx + 1} OF ${QUESTIONS.length}`;
-
-  // depth indicator
-  const pips = depthBar.querySelectorAll('.depth-pip');
-  pips.forEach((p,i) => p.classList.toggle('lit', i < q.depth));
-  depthLabel.textContent = q.depthLabel;
-
-  // dots
-  const dots = progressDots.querySelectorAll('.progress-dot');
-  dots.forEach((d,i) => {
-    d.className = 'progress-dot';
-    if(i < idx) d.classList.add('done');
-    else if(i === idx) d.classList.add('active');
-  });
-
-  // animate card
-  questionCard.style.animation = 'none';
-  void questionCard.offsetHeight;
-  questionCard.style.animation = '';
-
-  questionTitle.textContent = q.title;
-  optionsGroup.innerHTML = '';
-  q.options.forEach(opt => {
-    const btn = document.createElement('button');
-    btn.className = 'opt-btn' + (answers[idx] === opt.value ? ' selected' : '');
-    btn.innerHTML = `
-      <div class="opt-radio"><div class="opt-radio-inner"></div></div>
-      <span>${opt.text}</span>
-    `;
-    btn.addEventListener('click', () => {
-      optionsGroup.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      answers[idx] = opt.value;
-      nextBtn.disabled = false;
-    });
-    optionsGroup.appendChild(btn);
-  });
-
-  prevBtn.disabled = idx === 0;
-  nextBtn.disabled = !answers[idx];
-  nextBtn.textContent = idx === QUESTIONS.length - 1 ? 'See My Matches →' : 'Next →';
-}
-
-// ══════════ RESULTS ══════════
-function showResults(){
-  wizard.classList.remove('active');
-  results.classList.add('active');
-
-  const scores = {};
-  PROFILES.forEach(p => scores[p.id] = 0);
-  answers.forEach(a => { if(scores[a] !== undefined) scores[a] += 20 });
-
-  const ranked = Object.keys(scores)
-    .map(id => ({id, score: scores[id]}))
-    .sort((a,b) => b.score - a.score);
-
-  // If all tied (rare), shuffle slightly for display
-  renderRankings(ranked);
-}
-
-function renderRankings(ranked){
-  rankingsContainer.innerHTML = '';
-  ranked.forEach((r, i) => {
-    const p = PROFILES.find(x => x.id === r.id);
-    const score = Math.max(r.score, 5);
-    const card = document.createElement('div');
-    card.className = 'rank-card' + (i === 0 ? ' active' : '');
-    card.innerHTML = `
-      <div class="rank-top">
-        <div class="rank-icon">${p.icon}</div>
-        <div class="rank-name">${p.title}</div>
+      
+      <div class="wiz-nav">
+        <button class="btn-ghost" id="prevBtn" disabled>← Back</button>
+        <button class="btn-next" id="nextBtn" disabled>Next →</button>
       </div>
-      <div class="rank-bar-wrap">
-        <div class="rank-bar-track">
-          <div class="rank-bar-fill" style="width:${score}%"></div>
-        </div>
-        <div class="rank-pct">${score}%</div>
-      </div>
-    `;
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.rank-card').forEach(c => c.classList.remove('active'));
-      card.classList.add('active');
-      renderDetail(p.id);
-    });
-    rankingsContainer.appendChild(card);
-  });
-  renderDetail(ranked[0].id);
-}
-
-function renderDetail(id){
-  const p = PROFILES.find(x => x.id === id);
-  const chips = p.skills.map(s => `<span class="skill-chip">${s}</span>`).join('');
-  const roadmap = p.roadmap.map(r => `
-    <div class="roadmap-item">
-      <div class="roadmap-dot"></div>
-      <div class="roadmap-phase">${r.phase}</div>
-      <div class="roadmap-focus">${r.focus}</div>
+      
     </div>
-  `).join('');
-  const resources = p.resources.map(r => `
-    <a class="resource-link" href="${r.url}" target="_blank" rel="noopener">
-      <span class="resource-name">${r.name}</span>
-      <span class="resource-arrow">↗</span>
-    </a>
-  `).join('');
+  </section>
 
-  detailView.innerHTML = `
-    <div class="detail-head">
-      <div class="detail-icon">${p.icon}</div>
+  <section id="results">
+    <div class="results-header">
       <div>
-        <div class="detail-title">${p.title}</div>
-        <div class="detail-desc">${p.desc}</div>
+        <div class="results-title">Your Career <span>Matches</span></div>
+        <div class="results-subtitle">Based on your responses · Click to explore</div>
       </div>
+      <button class="btn-retake" id="retakeBtn">↺ Retake</button>
     </div>
-    <div class="detail-meta">
+    
+    <div class="results-grid">
       <div>
-        <div class="meta-block-label">Core Skills</div>
-        <div class="skill-chips">${chips}</div>
+        <div class="rankings-label">Match Rankings</div>
+        <div id="rankingsContainer"></div>
       </div>
-      <div>
-        <div class="meta-block-label">Salary & Employers</div>
-        <div class="meta-val">
-          <strong>💰 ${p.salary}</strong><br/>
-          <span style="font-size:12px;color:var(--text-muted);margin-top:4px;display:block">${p.companies}</span>
-        </div>
-      </div>
+      <div class="detail-panel" id="detailView"></div>
     </div>
-    <div class="detail-bottom">
-      <div>
-        <div class="section-label">Preparation Roadmap</div>
-        ${roadmap}
-      </div>
-      <div>
-        <div class="section-label">Free Resources</div>
-        ${resources}
-      </div>
-    </div>
-  `;
-}
-</script>
+  </section>
+
+  <script src="script.js"></script>
 </body>
 </html>
